@@ -779,6 +779,16 @@
             margin-bottom: 1rem;
         }
 
+        /* Hidden anchor targets for hash links */
+        .modal-anchor {
+            position: absolute;
+            top: -100px;
+            height: 1px;
+            width: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
+
         /* Responsive */
         @media (max-width: 900px) {
             .hero-container {
@@ -1021,8 +1031,8 @@
                 <div class="footer-links">
                     <div class="footer-column">
                         <h4>Legal</h4>
-                        <a href="#" onclick="openModal('terms'); return false;">Terms of Service</a>
-                        <a href="#" onclick="openModal('privacy'); return false;">Privacy Policy</a>
+                        <a href="#terms">Terms of Service</a>
+                        <a href="#privacy">Privacy Policy</a>
                     </div>
                     <div class="footer-column">
                         <h4>Support</h4>
@@ -1038,6 +1048,8 @@
         </div>
     </footer>
 
+    <!-- Hidden anchors so #terms and #privacy hashes have real targets for sharing/bookmarking -->
+    <div id="terms" class="modal-anchor" aria-hidden="true"></div>
     <!-- Terms Modal -->
     <div class="modal-overlay" id="terms-modal">
         <div class="modal">
@@ -1097,6 +1109,7 @@
         </div>
     </div>
 
+    <div id="privacy" class="modal-anchor" aria-hidden="true"></div>
     <!-- Privacy Modal -->
     <div class="modal-overlay" id="privacy-modal">
         <div class="modal">
@@ -1223,12 +1236,27 @@
         function openModal(type) {
             document.getElementById(type + '-modal').classList.add('active');
             document.body.style.overflow = 'hidden';
+            history.pushState(null, '', '#' + type);
         }
 
         function closeModal(type) {
             document.getElementById(type + '-modal').classList.remove('active');
             document.body.style.overflow = '';
+            history.pushState(null, '', window.location.pathname);
         }
+
+        // Handle direct URL access and hash changes
+        function handleHash() {
+            const hash = window.location.hash.substring(1);
+            if (hash === 'terms' || hash === 'privacy') {
+                document.getElementById(hash + '-modal').classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        // Check hash on page load
+        window.addEventListener('load', handleHash);
+        window.addEventListener('hashchange', handleHash);
 
         // Close modal on overlay click
         document.querySelectorAll('.modal-overlay').forEach(overlay => {
@@ -1236,6 +1264,7 @@
                 if (e.target === overlay) {
                     overlay.classList.remove('active');
                     document.body.style.overflow = '';
+                    history.pushState(null, '', window.location.pathname);
                 }
             });
         });
@@ -1247,14 +1276,24 @@
                     overlay.classList.remove('active');
                 });
                 document.body.style.overflow = '';
+                history.pushState(null, '', window.location.pathname);
             }
         });
 
-        // Smooth scroll for anchor links
+        // Handle anchor links for terms and privacy
+        document.querySelectorAll('a[href="#terms"], a[href="#privacy"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const type = this.getAttribute('href').substring(1);
+                openModal(type);
+            });
+        });
+
+        // Smooth scroll for other anchor links
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
                 const href = this.getAttribute('href');
-                if (href !== '#') {
+                if (href !== '#' && href !== '#terms' && href !== '#privacy') {
                     e.preventDefault();
                     const target = document.querySelector(href);
                     if (target) {
